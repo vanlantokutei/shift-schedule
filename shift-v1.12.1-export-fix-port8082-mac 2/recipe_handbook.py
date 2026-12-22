@@ -12,6 +12,7 @@ from flask import abort, g, redirect, render_template, request, Response, sessio
 from line_branches import branch_number, branch_scope, BOT_IDS
 
 ENV = 'BETOYA_RECIPES_HTML_GZIP_B64'
+PREVIEW_ENV = 'BETOYA_RECIPES_PREVIEW_HTML_GZIP_B64'
 MENU_NAME = 'Betoya Tsukiji - Recipes v1'
 MENU_PATH = Path(__file__).parent / 'static/line/recipe-rich-menu.png'
 BOUNDS = [(0,0,1250,562), (1250,0,1250,562), (0,562,1250,562), (1250,562,1250,562), (0,1124,2500,562)]
@@ -73,15 +74,25 @@ def install_recipe_handbook(app):
                     (uid,)).fetchone())
             if not authorized:
                 return render_template('recipe_login.html', liff_url=recipe_uri(c)), 401
-        try:
-            data = gzip.decompress(base64.b64decode(os.environ.get(ENV,''),validate=True))
-            if not data or len(data)>2_000_000:
-                raise ValueError()
-        except (ValueError,OSError,EOFError):
+        # A separately configured trial never overwrites the existing handbook.
+        keys = [ENV]
+        if request.args.get('book') != 'all':
+            keys.insert(0, PREVIEW_ENV)
+        data = None
+        for key in keys:
+            try:
+                candidate = gzip.decompress(base64.b64decode(os.environ.get(key,''),validate=True))
+                if not candidate or len(candidate)>2_000_000:
+                    raise ValueError()
+                data = candidate
+                break
+            except (ValueError,OSError,EOFError):
+                continue
+        if data is None:
             abort(503,description='Sổ tay công thức đang được cập nhật.')
         response = Response(data,mimetype='text/html')
         response.headers['Cache-Control']='private, no-store'
-        response.headers['Content-Security-Policy']="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        response.headers['Content-Security-Policy']="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         return response
 
     def apply_menu(automatic=False):
