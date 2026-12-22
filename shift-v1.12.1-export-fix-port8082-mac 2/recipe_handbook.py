@@ -74,14 +74,26 @@ def install_recipe_handbook(app):
                     (uid,)).fetchone())
             if not authorized:
                 return render_template('recipe_login.html', liff_url=recipe_uri(c)), 401
-        # A separately configured trial never overwrites the existing handbook.
-        keys = [ENV]
-        if request.args.get('book') != 'all':
-            keys.insert(0, PREVIEW_ENV)
+        # The full catalog is private and stored in bounded private service
+        # configuration chunks, separate from the earlier handbook and preview.
+        values = [os.environ.get(ENV,'')]
+        book = request.args.get('book')
+        if book != 'all':
+            values.insert(0, os.environ.get(PREVIEW_ENV,''))
+            if book != 'preview':
+                try:
+                    count = int(os.environ.get('BETOYA_RECIPES_CATALOG_CHUNKS','0'))
+                    if 1 <= count <= 30:
+                        packed = ''.join(os.environ['BETOYA_RECIPES_CATALOG_%02d' % i]
+                                         for i in range(1,count+1))
+                        if 0 < len(packed) <= 1_800_000:
+                            values.insert(0, packed)
+                except (ValueError,KeyError):
+                    pass
         data = None
-        for key in keys:
+        for value in values:
             try:
-                candidate = gzip.decompress(base64.b64decode(os.environ.get(key,''),validate=True))
+                candidate = gzip.decompress(base64.b64decode(value,validate=True))
                 if not candidate or len(candidate)>2_000_000:
                     raise ValueError()
                 data = candidate
