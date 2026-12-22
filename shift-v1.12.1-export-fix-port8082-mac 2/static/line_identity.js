@@ -6,9 +6,9 @@
   const select=document.getElementById('lineIdentityName'), save=document.getElementById('lineIdentitySave');
   const continueButton=document.getElementById('lineIdentityContinue');
   let token=null, current=null;
-  let schedule=false, mine=false;
+  let schedule=false, mine=false, recipes=false;
   const scoped=value=>{const u=new URL(value,location.origin);u.searchParams.set('branch',root.dataset.branch);return u.href;};
-  const next=staff => scoped( schedule ? '/staff/schedule?'+new URLSearchParams({week:root.dataset.week,...(mine?{mine:'1'}:{})}) : '/kibo?'+new URLSearchParams({staff_id:String(staff.id),week:root.dataset.week}));
+  const next=staff => scoped( recipes ? '/staff/recipes' : schedule ? '/staff/schedule?'+new URLSearchParams({week:root.dataset.week,...(mine?{mine:'1'}:{})}) : '/kibo?'+new URLSearchParams({staff_id:String(staff.id),week:root.dataset.week}));
   async function api(path,extra={}) {
     const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({id_token:token,...extra})});
@@ -33,12 +33,13 @@
     try{
       await liff.init({liffId:root.dataset.liffId});
       const params=new URL(location.href).searchParams;
-      schedule=params.get('view')==='schedule'; mine=params.get('mine')==='1';
+      recipes=params.get('view')==='recipes'; schedule=params.get('view')==='schedule'; mine=params.get('mine')==='1';
+      if(recipes){document.querySelector('h1').textContent='Công thức nấu ăn';save.textContent='Xác nhận tên & xem công thức';continueButton.textContent='Mở công thức';}
       if(schedule){document.querySelector('h1').textContent='Xem lịch làm việc';save.textContent='Xác nhận tên & xem lịch';continueButton.textContent='Mở lịch làm việc';}
       if(!liff.isLoggedIn()){
         status.textContent='Đăng nhập LINE để nhớ tên của bạn.';
         const login=document.createElement('button');login.type='button';login.textContent='Đăng nhập bằng LINE';
-        login.onclick=()=>liff.login({redirectUri:location.origin+'/kibo/line?'+new URLSearchParams({branch:root.dataset.branch,week:root.dataset.week,...(schedule?{view:'schedule',mine:mine?'1':'0'}:{})})});
+        login.onclick=()=>liff.login({redirectUri:location.origin+'/kibo/line?'+new URLSearchParams({branch:root.dataset.branch,week:root.dataset.week,...(recipes?{view:'recipes'}:schedule?{view:'schedule',mine:mine?'1':'0'}:{})})});
         root.prepend(login);return;
       }
       token=liff.getIDToken();

@@ -97,7 +97,7 @@ def install_line_identity(app, connect):
         if request.content_length and request.content_length > 16000:
             abort(413)
         origin = request.headers.get('Origin')
-        if origin and origin != 'https://shift-schedule-1fk2.onrender.com':
+        if origin and origin not in {'https://shift-schedule-1fk2.onrender.com','https://betoya.onrender.com'}:
             abort(403)
         data = request.get_json(silent=True)
         if not isinstance(data, dict):

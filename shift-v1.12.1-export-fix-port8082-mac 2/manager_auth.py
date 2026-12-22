@@ -38,7 +38,7 @@ def install_manager_auth(app, connect):
                         'manager_login', 'manager_setup', 'manager_activate', 'manager_invite_info', 'healthz',
                         'line_webhook', 'line_schedule_image', 'line_kibo_entry',
                         'line_identity_profile', 'line_identity_link', 'line_identity_privacy',
-                        'staff_schedule', 'staff_schedule_image', 'staff_manage_entry'}
+                        'staff_schedule', 'staff_schedule_image', 'staff_manage_entry', 'staff_recipe_handbook'}
 
     def csrf():
         if 'csrf' not in session:
@@ -76,6 +76,8 @@ def install_manager_auth(app, connect):
         hint = branch_record(request.args['branch']) if user['role']=='owner' and request.args.get('branch') else None
         selected = user['branch_id'] if user['role'] != 'owner' else session.get('branch_id', hint['id'] if hint else user['branch_id'])
         session['branch_id'] = selected
+        if request.args.get('next') == 'recipes' and (user['role']=='owner' or selected==1):
+            return redirect(url_for('staff_recipe_handbook', branch=1))
         return redirect(url_for('index', branch=selected))
 
     def invitation_details(token):
