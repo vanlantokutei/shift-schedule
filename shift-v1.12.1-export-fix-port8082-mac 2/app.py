@@ -474,5 +474,7 @@ from line_schedule import install_line_schedule
 install_line_schedule(app, db)
 from recipe_handbook import install_recipe_handbook
 install_recipe_handbook(app)
+from attendance_view import install_attendance_view
+install_attendance_view(app, db, hours)
 if __name__=='__main__':app.run(host='0.0.0.0',port=int(os.environ.get('PORT',8082)),debug=False)
 
